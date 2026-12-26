@@ -184,6 +184,9 @@ Preferences preferences;
 #ifdef ZsensorSHT3x
 #  include "config_SHT3x.h"
 #endif
+#ifdef ZsensorWifiTest
+#  include "config_WifiTest.h"
+#endif
 #ifdef ZsensorRN8209
 #  include "config_RN8209.h"
 #endif
@@ -1548,6 +1551,10 @@ void setup() {
   setupZsensorSHT3x();
   modules.add(ZsensorSHT3x);
 #endif
+#ifdef ZsensorWifiTest
+  setupZsensorWifiTest();
+  modules.add(ZsensorWifiTest);
+#endif
 #ifdef ZsensorAHTx0
   setupZsensorAHTx0();
   modules.add(ZsensorAHTx0);
@@ -2763,6 +2770,9 @@ void loop() {
 #ifdef ZsensorSHT3x
     MeasureSHT3xTempHum(); //Addon: SHT3x temperature/humidity (I2C)
 #endif
+#ifdef ZsensorWifiTest
+    MeasureWifiTest(); //Addon: dual-band Wi-Fi connectivity and ping tests
+#endif
 #ifdef ZsensorAHTx0
     MeasureAHTTempHum(); //Addon to measure Temperature, Humidity, of an 'AHTx0' sensor
 #endif
@@ -3209,6 +3219,9 @@ void receivingDATA(const char* topicOri, const char* datacallback) {
 #  endif
 #  ifdef ZactuatorONOFF
     XtoONOFF(strTopicOri.c_str(), jsondata);
+#  endif
+#  ifdef ZsensorWifiTest
+    XtoWifiTest(strTopicOri.c_str(), jsondata);
 #  endif
 #  ifdef ZactuatorSomfy
     XtoSomfy(strTopicOri.c_str(), jsondata);

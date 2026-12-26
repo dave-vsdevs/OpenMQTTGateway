@@ -85,3 +85,6 @@ When a touch is detected, a message is sent indicating the number of the button 
 When the button stops being touched (e.g., the finger is lifted off the button), a message is sent indicating that the button was released ("on" is 0), as well as the duration of the button press in milliseconds ("onDuration").
 
 `home/OpenMQTTGateway/touchToMQTT {"id":0,"on":0,"value":70,"onDuration":320}`
+
+### Dual-band Wi-Fi test
+The Seeed Studio XIAO ESP32-C5 Wi-Fi tester is documented in [Wi-Fi test](/use/wifitest).

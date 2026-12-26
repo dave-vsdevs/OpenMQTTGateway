@@ -81,6 +81,7 @@ const sidebar = [
       { text: 'Serial', link: '/use/serial' },
       { text: 'RFM69', link: '/use/rfm69' },
       { text: 'Sensors', link: '/use/sensors' },
+      { text: 'Wi-Fi test', link: '/use/wifitest' },
       { text: 'Actuators', link: '/use/actuators' },
       { text: 'Boards', link: '/use/boards' },
       { text: 'Displays', link: '/use/displays' },

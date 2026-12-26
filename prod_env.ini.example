@@ -4,6 +4,26 @@ default_envs =
   esp32dev-ble-2
   env:nodemcuv2-ONOFFPILIGHT
 
+; Seeed Studio XIAO ESP32-C5 dual-band Wi-Fi tester.
+; Copy this block into prod_env.ini and replace the example SSIDs/passwords.
+; Passwords stay in the firmware image / NVS and are never published over MQTT.
+;[env:seeed-xiao-esp32-c5-wifitest-local]
+;extends = env:seeed-xiao-esp32-c5-wifitest
+;build_flags =
+;  ${env:seeed-xiao-esp32-c5-wifitest.build_flags}
+;  '-DWIFITEST_T0_ID="home24"'
+;  '-DWIFITEST_T0_NAME="Home 2.4GHz"'
+;  '-DWIFITEST_T0_SSID="MySSID-2G"'
+;  '-DWIFITEST_T0_PASS="MyPassword"'
+;  '-DWIFITEST_T0_BAND="2.4GHz"'
+;  '-DWIFITEST_T1_ID="home5"'
+;  '-DWIFITEST_T1_NAME="Home 5GHz"'
+;  '-DWIFITEST_T1_SSID="MySSID-5G"'
+;  '-DWIFITEST_T1_PASS="MyPassword"'
+;  '-DWIFITEST_T1_BAND="5GHz"'
+;  '-DWIFITEST_INTERNET_PING="1.1.1.1"'
+;  '-DWIFITEST_INTERVAL_SEC=300'
+
 ;esp32 1
 [env:esp32dev-ble-1]
 platform = ${com.esp32_platform}

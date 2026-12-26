@@ -981,6 +981,11 @@ void pubMqttDiscovery() {
   pubOneWire_HADiscovery();
 #  endif
 
+#  ifdef ZsensorWifiTest
+  extern void pubWifiTest_HADiscovery();
+  pubWifiTest_HADiscovery();
+#  endif
+
 #  ifdef ZactuatorONOFF
 #    include "config_ONOFF.h"
   THEENGS_LOG_TRACE(F("actuatorONOFFDiscovery" CR));
