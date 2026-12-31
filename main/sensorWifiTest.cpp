@@ -946,13 +946,16 @@ void pubWifiTest_HADiscovery() {
   wifiTestPrevIdCount = 0;
 
   String intervalUid = getUniqueId("wt-interval", "");
+  static const int wifiTestIntervalMin = 0; // 0 disables automatic runs
+  static const int wifiTestIntervalMax = 86400;
   createDiscovery(HASS_TYPE_NUMBER,
                   subjectWifiTesttoMQTT, "WiFiTest: Interval", intervalUid.c_str(),
                   will_Topic, "", "{{ value_json.interval }}",
                   "{\"interval\":{{value}},\"save\":true}", "", HASS_UNIT_SECOND,
                   0, Gateway_AnnouncementMsg, will_Message, true, subjectMQTTtoWifiTest,
                   "", "", "", "", false,
-                  stateClassNone);
+                  stateClassNone, nullptr, nullptr, nullptr, nullptr, false,
+                  &wifiTestIntervalMin, &wifiTestIntervalMax);
 
   String runUid = getUniqueId("wt-run", "");
   createDiscovery(HASS_TYPE_BUTTON,

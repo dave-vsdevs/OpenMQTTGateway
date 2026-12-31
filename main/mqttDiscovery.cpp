@@ -451,7 +451,8 @@ void createDiscovery(const char* sensor_type,
                      const char* payload_available, const char* payload_not_available, bool gateway_entity, const char* cmd_topic,
                      const char* device_name, const char* device_manufacturer, const char* device_model, const char* device_id, bool retainCmd,
                      const char* state_class, const char* state_off, const char* state_on, const char* enum_options,
-                     const char* command_template, bool diagnostic_entity) {
+                     const char* command_template, bool diagnostic_entity,
+                     const int* number_min, const int* number_max) {
   // Heap-allocate the two JsonDocuments: createDiscovery sits at the bottom of
   // a deep call chain (loop → launchBTDiscovery → <device>Discovery →
   // createDiscoveryFromList(9-col, VLA) → createDiscoveryFromList(13-col) →
@@ -612,6 +613,13 @@ void createDiscovery(const char* sensor_type,
 
   if (diagnostic_entity) { // entity_category
     sensor["ent_cat"] = "diagnostic";
+  }
+
+  // Optional numeric range for MQTT number entities. Omitted unless the caller
+  // supplies both bounds so existing number entities keep Home Assistant defaults.
+  if (strcmp(sensor_type, HASS_TYPE_NUMBER) == 0 && number_min != nullptr && number_max != nullptr) {
+    sensor["min"] = *number_min;
+    sensor["max"] = *number_max;
   }
 
   if (enum_options != nullptr) {
