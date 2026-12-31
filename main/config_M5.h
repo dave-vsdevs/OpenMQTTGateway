@@ -1,7 +1,7 @@
 /*  
-  OpenMQTTGateway  - ESP8266 or Arduino program for home automation 
+  Theengs OpenMQTTGateway - We Unite Sensors in One Open-Source Interface
 
-   Act as a wifi or ethernet gateway between your 433mhz/infrared IR signal  and a MQTT broker 
+   Act as a gateway between your 433mhz, infrared IR, BLE, LoRa signal and one interface like an MQTT broker 
    Send and receiving command by MQTT
  
    This files enables to use M5Stick C board components (display)
@@ -26,18 +26,12 @@
 #ifndef config_M5_h
 #define config_M5_h
 
-#ifdef ZboardM5STICKC
-#  include <M5StickC.h>
-#endif
-#ifdef ZboardM5STICKCP
-#  include <M5StickCPlus.h>
-#endif
-#ifdef ZboardM5STACK
-#  include <M5Stack.h>
-#endif
-#ifdef ZboardM5TOUGH
-#  include <M5Tough.h>
-#endif
+// All M5 boards (Core / Stick C / Stick C Plus / Tough) are driven through the
+// unified M5Unified + M5GFX libraries, which build on the modern Arduino core
+// and auto-detect the board at runtime. This replaces the per-board libraries
+// (M5Stack / M5StickC / M5StickC-Plus / M5Tough) that were pinned to Arduino
+// core 2.x (espressif32@6.1.0) because they don't compile on core 3.x.
+#include <M5Unified.h>
 
 extern void setupM5();
 extern void loopM5();
@@ -74,7 +68,7 @@ extern void loopM5();
 // Simple construct for displaying message in lcd and oled displays
 
 #define displayPrint(...) \
-  if (lowpowermode < 2) M5Print(__VA_ARGS__) // only print if not in low power mode
+  if (SYSConfig.powerMode < 1) M5Print(__VA_ARGS__) // only print if not in low power mode
 #define lpDisplayPrint(...) M5Print(__VA_ARGS__) // print in low power mode
 
 void M5Print(char*, char* = "", char* = "");

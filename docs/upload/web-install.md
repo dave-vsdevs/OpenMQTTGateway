@@ -1,25 +1,46 @@
+---
+aside: false
+description: "Install OpenMQTTGateway from your browser: plug an ESP32 or ESP8266 over USB, pick your board and flash it with no software to install."
+---
+
 # (Option 1) Upload from the web
 
-[![Hits](https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fdocs.openmqttgateway.com%2Fupload%2Fweb-install.html&count_bg=%2379C83D&title_bg=%23555555&icon=&icon_color=%23E7E7E7&title=hits&edge_flat=false)](https://hits.seeyoufarm.com)
+This is the easiest way to install OpenMQTTGateway: no software to download, no development environment.
+
+## Before you flash
+
+* Use a **data** USB cable — many cables are charge-only and the board won't show up with one.
+* Use **Chrome, Edge or Opera** — Firefox and Safari don't support web flashing.
+* Most boards need a **USB serial driver**. Recent operating systems often include it; if your board doesn't appear in the port list, see below.
+
+::: details My board doesn't show up in the port list
+1. Try another USB cable (data, not charge-only) and another USB port.
+2. Install the driver matching your board's USB chip (check the board's product page if unsure):
+   * **CP210x** (Silicon Labs): [driver download](https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers)
+   * **CH340 / CH341** (WCH): [driver download](https://www.wch-ic.com/downloads/CH341SER_ZIP.html)
+   * **CH9102** (WCH): [macOS driver](https://github.com/WCHSoftGroup/ch34xser_macos), [Windows driver](https://www.wch-ic.com/downloads/CH343SER_ZIP.html)
+3. On macOS, complete the driver installation by confirming it in the **Security** section of **System Preferences**, then restart. For a LilyGo LoRa32 V2.1 board, the correct port to select is `/dev/cu.wchusbserialXXXXXXXXXXX`.
+4. Some boards need the **BOOT** button held down while plugging in the cable to enter flash mode.
+5. On Linux, add your user to the `dialout` group (`sudo usermod -a -G dialout $USER`) and log in again.
+:::
+
+## Select your firmware
+To upload firmware to your ESP device directly from this page, first connect your ESP device to a USB port on your computer. Then, choose the appropriate firmware from the available options. Next, click the **Connect** button and select the USB port where your ESP is plugged in. Wait for the upload process to finish. After the upload completes, you can set up your [WiFi and MQTT credentials](portal.md).
+
+<BoardEnvironmentTable 
+      boardsUrl="/boards-info.json"
+      selectorPath="/upload/board-selector.html"
+/>
+
+<small style="color: var(--vp-c-text-3);">Board photos courtesy of their manufacturers. ESP32 Feather photo © <a href="https://www.adafruit.com/product/3405">Adafruit Industries</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>.</small>
+
 
 ::: tip Running on a tablet or phone
 If you want to use the BLE decoding capabilities of OpenMQTTGateway with a tablet or smartphone you can use [Theengs App](https://app.theengs.io/).
 :::
 
-::: warning Note
-If you are on macOS and have a LilyGo LoRa32 V2.1 board, make sure you have the [correct driver for the CH9102 Serial Chip](https://github.com/WCHSoftGroup/ch34xser_macos) installed and selected in the popup when initiating the web install.
-To finalise the driver installation don't forget the confirmation in the **Security** section of **System Preferences** after the restart.
-The correct driver to then select in the popup of this web install is
-`/dev/cu.wchusbserialXXXXXXXXXXX`
-:::
 
-You can upload the firmware to your ESP device directly from here.
-1. Plug in your ESP to a USB port.
-2. Select the firmware in the box below.
-3. Click the install button and choose the port that the ESP is connected to.
-4. Wait until the process is complete.
-5. Once completed you can configure your [Wifi and MQTT credentials](portal.md)
+## Next step
 
-<web-uploader/>
+Once the upload is complete, connect the gateway to your WiFi network and MQTT broker through the [configuration portal](portal.md).
 
-The auto-generated table below describes the libraries and the modules of each board configuration.

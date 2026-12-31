@@ -1,11 +1,14 @@
+---
+description: "Wire relays, PWM outputs and other actuators to an ESP32 or ESP8266 running OpenMQTTGateway: pinout and power supply."
+---
 # Actuators
 ## Compatible parts 
-|Module|Purpose|Where to Buy|
-|-|-|-|
-|LED|Basic led|[parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|FASTLED|RGB Leds management|[parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|BUZZER|-|[parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|RELAY|Switch power circuit|[parts list](https://compatible.openmqttgateway.com/index.php/parts)|
+|Module|Purpose|
+|-|-|
+|LED|Basic led|
+|FASTLED|RGB Leds management|
+|BUZZER|-|
+|RELAY|Switch power circuit|
 
 ## Pinout
 |Module| Boards|

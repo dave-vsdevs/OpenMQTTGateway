@@ -1,26 +1,25 @@
+---
+description: "Wire infrared emitter and receiver LEDs to an ESP32 or ESP8266 for the OpenMQTTGateway IR gateway: pinout and schematics."
+---
 # IR gateway
 ## Compatible parts
-|Module|Purpose|Where to Buy|
-|-|-|-|
-|IR diode|Emitting|[compatible parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|IR receiver|Receiving|[compatible parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|transistor 2N2222|Amplify uC signal for the IR diode|-|
-|330 ohms resistor|-|[compatible parts list](https://compatible.openmqttgateway.com/index.php/parts)|
-|220 ohms resistor|limit current to LED|[compatible parts list](https://compatible.openmqttgateway.com/index.php/parts)|
+|Module|Purpose|
+|-|-|
+|IR diode|Emitting|
+|IR receiver|Receiving|
+|transistor 2N2222|Amplify uC signal for the IR diode|
+|330 ohms resistor|-|
+|220 ohms resistor|limit current to LED|
 
 The IR setup can work with bc547 and a 4x3 LED-Matrix.
 
 ## Pinout
 |Board| Receiver Pin| Emitter Pin|
 |-|:-:|:-:|
-|Arduino UNO|D2|D9|
 |ESP8266|D4|D0|
 |ESP32|27/**26**|14|
 
 Connect the Emitter and Receiver to a 5V supply source, and the ground of your supply source to the ground of your board.
-
-## Arduino Hardware setup
-![IR](../img/OpenMQTTgateway_Arduino_Addon_IR.png)
 
 ## ESP8266 Hardware setup
 ![IR](../img/OpenMQTTgateway_ESP8266_Addon_IR.png)

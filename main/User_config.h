@@ -1,7 +1,7 @@
 /*
   OpenMQTTGateway  - ESP8266 or Arduino program for home automation
 
-   Act as a wifi or ethernet gateway between your 433mhz/infrared IR signal  and a MQTT broker
+   Act as a gateway between your 433mhz, infrared IR, BLE, LoRa signal and one interface like an MQTT broker
    Send and receiving command by MQTT
 
   This program enables to:
@@ -29,7 +29,7 @@
 #define user_config_h
 /*-------------------VERSION----------------------*/
 #ifndef OMG_VERSION
-#  define OMG_VERSION "version_tag"
+#  define OMG_VERSION "edge"
 #endif
 
 /*-------------CONFIGURE WIFIMANAGER-------------(only ESP8266 & SONOFF RFBridge)*/
@@ -57,7 +57,7 @@
 #  define Gateway_Name "OpenMQTTGateway"
 #endif
 #ifndef Gateway_Short_Name
-#  define Gateway_Short_Name "OMG"
+#  define Gateway_Short_Name "OMG" // 3 characters maximum
 #endif
 
 #ifndef Base_Topic
@@ -68,22 +68,23 @@
 
 //#define NetworkAdvancedSetup true //uncomment if you want to set advanced network parameters, not uncommented you can set the IP and MAC only
 #ifdef NetworkAdvancedSetup
-#  if defined(ESP8266) || defined(ESP32)
-const byte ip[] = {192, 168, 1, 99}; //IP address of the gateway, already defined for arduino below
+#  ifndef NET_IP
+#    define NET_IP "192.168.1.99"
 #  endif
-const byte gateway[] = {0, 0, 0, 0};
-const byte Dns[] = {0, 0, 0, 0};
-const byte subnet[] = {255, 255, 255, 0};
+#  ifndef NET_MASK
+#    define NET_MASK "255.255.255.0"
+#  endif
+#  ifndef NET_GW
+#    define NET_GW "192.168.1.1"
+#  endif
+#  ifndef NET_DNS
+#    define NET_DNS "192.168.1.1"
+#  endif
 #endif
 
-#if defined(ESP8266) || defined(ESP32) // for nodemcu, weemos and esp8266
 //#  define ESPWifiManualSetup true //uncomment you don't want to use wifimanager for your credential settings on ESP
-#else // for arduino boards
-const byte ip[] = {192, 168, 1, 99};
-const byte mac[] = {0xDE, 0xED, 0xBA, 0xFE, 0x54, 0x95}; //W5100 ethernet shield MAC address
-#endif
 
-//#define ESP32_ETHERNET=true // Uncomment to use Ethernet module on ESP32 Ethernet gateway and adapt the settings to your board below, the default parameter are for OLIMEX ESP32 Gateway
+//#define ESP32_ETHERNET=true // Uncomment to use Ethernet module on ESP32 Ethernet gateway and adapt the settings to your board below, the default parameter are for OLIMEX ESP32 gateway
 #ifdef ESP32_ETHERNET
 #  ifndef ETH_PHY_ADDR
 #    define ETH_PHY_ADDR 0
@@ -115,48 +116,63 @@ const byte mac[] = {0xDE, 0xED, 0xBA, 0xFE, 0x54, 0x95}; //W5100 ethernet shield
 #endif
 
 //#define WM_PWD_FROM_MAC true // enable to set the password from the last 8 digits of the ESP MAC address for enhanced security, enabling this option requires to have access to the MAC address, either through a sticker or with serial monitoring
-#ifndef WifiManager_password
-#  define WifiManager_password "your_password" //this is going to be the WPA2-PSK password for the initial setup access point
-#endif
 #ifndef WifiManager_ssid
 #  define WifiManager_ssid Gateway_Name //this is the network name of the initial setup access point
 #endif
 #ifndef WifiManager_ConfigPortalTimeOut
-#  define WifiManager_ConfigPortalTimeOut 120
+#  define WifiManager_ConfigPortalTimeOut 240 //time in seconds for the setup portal to stay open, default 240s
 #endif
-#ifndef WifiManager_TimeOut
-#  define WifiManager_TimeOut 5
+#ifndef WiFi_TimeOut
+#  define WiFi_TimeOut 30
 #endif
-#ifndef WM_DEBUG_LEVEL
-#  define WM_DEBUG_LEVEL 1 // valid values are: DEBUG_ERROR = 0, DEBUG_NOTIFY = 1, DEBUG_VERBOSE = 2, DEBUG_DEV = 3, DEBUG_MAX = 4
+#ifndef WM_DEBUG // WiFi Manager debug
+#  define WM_DEBUG 1
 #endif
 //#define WIFIMNG_HIDE_MQTT_CONFIG //Uncomment so as to hide MQTT setting from Wifi manager page
 
 /*-------------DEFINE YOUR ADVANCED NETWORK PARAMETERS BELOW----------------*/
 //#define MDNS_SD //uncomment if you  want to use mDNS for discovering automatically your IP server, please note that mDNS with ESP32 can cause the BLE to not work
-#define maxConnectionRetry     10 //maximum MQTT connection attempts before going to wifimanager setup if never connected once
-#define maxConnectionRetryWifi 5 //maximum Wifi connection attempts with existing credential at start (used to bypass ESP32 issue on wifi connect)
-#define maxRetryWatchDog       11 //maximum Wifi or MQTT re-connection attempts before restarting
+#define maxConnectionRetryNetwork 5 //maximum Wifi connection attempts with existing credential at start (used to bypass ESP32 issue on wifi connect)
+#define maxRetryWatchDog          11 //maximum Wifi or MQTT re-connection attempts before restarting
+
+// WifiReconnectWatchDog: restart the ESP if the network can't be recovered after maxRetryWatchDog
+// consecutive reconnection attempts in the main loop. This allows the gateway to self-heal from a
+// wedged WiFi stack (e.g. the ESP32 driver getting stuck after a long uptime). Disable it on
+// environments where an unexpected reboot is undesirable (e.g. a smart plug that would lose its relay state).
+#ifndef WifiReconnectWatchDog
+#  define WifiReconnectWatchDog true
+#endif
 
 //set minimum quality of signal so it ignores AP's under that quality
 #define MinimumWifiSignalQuality 8
 
 /*-------------DEFINE YOUR MQTT PARAMETERS BELOW----------------*/
 //MQTT Parameters definition
-#if defined(ESP8266) || defined(ESP32) || defined(__AVR_ATmega2560__) || defined(__AVR_ATmega1280__)
-#  define parameters_size     60
-#  define mqtt_topic_max_size 150
-#  ifndef mqtt_max_packet_size
-#    ifdef MQTT_HTTPS_FW_UPDATE
-#      define mqtt_max_packet_size 2560
-#    else
-#      define mqtt_max_packet_size 1024
-#    endif
+#define parameters_size     65
+#define mqtt_topic_max_size 150
+#define mqtt_key_max_size   20
+#ifdef MQTT_HTTPS_FW_UPDATE
+#  ifndef CHECK_OTA_UPDATE
+#    define CHECK_OTA_UPDATE true // enable to check for the presence of a new version for your environment on Github
 #  endif
-#else
-#  define parameters_size      30
-#  define mqtt_topic_max_size  75
-#  define mqtt_max_packet_size 128
+#endif
+
+#ifndef JSON_MSG_BUFFER
+#  if defined(ESP32)
+#    define JSON_MSG_BUFFER 1024 // adjusted to minimum size covering largest home assistant discovery messages
+#    if MQTT_SECURE_DEFAULT
+#      define JSON_MSG_BUFFER_MAX 2048 // Json message buffer size increased to handle certificate changes through MQTT, used for the queue and the coming MQTT messages
+#    else
+#      define JSON_MSG_BUFFER_MAX 1024 // Minimum size for the cover MQTT discovery message
+#    endif
+#  elif defined(ESP8266)
+#    define JSON_MSG_BUFFER     512 // Json message max buffer size, don't put 768 or higher it is causing unexpected behaviour on ESP8266, certificates handling with ESP8266 is not tested
+#    define JSON_MSG_BUFFER_MAX 832 // Minimum size for MQTT discovery message
+#  endif
+#endif
+
+#ifndef mqtt_max_payload_size
+#  define mqtt_max_payload_size JSON_MSG_BUFFER_MAX + mqtt_topic_max_size + 10 // maximum size of the MQTT payload
 #endif
 
 #ifndef MQTT_USER
@@ -172,138 +188,158 @@ const byte mac[] = {0xDE, 0xED, 0xBA, 0xFE, 0x54, 0x95}; //W5100 ethernet shield
 #  define MQTT_PORT "1883"
 #endif
 
-#if defined(ESP8266) || defined(ESP32)
+#ifndef GeneralTimeOut
+#  define GeneralTimeOut 20 // time out if a task is stuck in seconds (should be more than TimeBetweenReadingRN8209/1000) and more than 3 seconds, the WDT will reset the ESP, used also for MQTT connection
+#endif
+#ifndef QueueSemaphoreTimeOutTask
+#  define QueueSemaphoreTimeOutTask 3000 // time out for semaphore retrieval from a task
+#endif
+#ifndef QueueSemaphoreTimeOutLoop
+#  define QueueSemaphoreTimeOutLoop 100 // time out for semaphore retrieval from the loop
+#endif
+
 // Uncomment to use a device running TheengsGateway to decode BLE data. (https://github.com/theengs/gateway)
 // Set the topic to the subscribe topic configured in the TheengGateway
 // #define MQTTDecodeTopic "MQTTDecode"
 
-// The root ca certificate used for validating the MQTT broker
-// The certificate must be in PEM ascii format
-const char* certificate PROGMEM = R"EOF("
------BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----
-")EOF";
+#define ATTEMPTS_BEFORE_BG 10 // Number of wifi connection attempts before going to BG protocol
+#define ATTEMPTS_BEFORE_B  20 // Number of wifi connection attempts before going to B protocol
 
-#  define ATTEMPTS_BEFORE_BG 10 // Number of wifi connection attempts before going to BG protocol
-#  define ATTEMPTS_BEFORE_B  20 // Number of wifi connection attempts before going to B protocol
+#ifndef NTP_SERVER
+#  define NTP_SERVER "pool.ntp.org"
+#endif
 
-#  ifndef NTP_SERVER
-#    define NTP_SERVER "pool.ntp.org"
-#  endif
+#ifndef MQTT_SECURE_DEFAULT
+#  define MQTT_SECURE_DEFAULT false
+#endif
 
-#  ifndef MQTT_SECURE_DEFAULT
-#    define MQTT_SECURE_DEFAULT false
-#  endif
+#ifndef MQTT_CERT_VALIDATE_DEFAULT
+#  define MQTT_CERT_VALIDATE_DEFAULT false
+#endif
 
-#  ifndef MQTT_CERT_VALIDATE_DEFAULT
-#    define MQTT_CERT_VALIDATE_DEFAULT false
-#  endif
+#ifndef AWS_IOT
+#  define AWS_IOT false
+#endif
 
-#  ifndef AWS_IOT
-#    define AWS_IOT false
-#  endif
+#ifndef MQTT_BROKER_MODE
+#  define MQTT_BROKER_MODE false
+#endif
+
+#if MQTT_BROKER_MODE
+// In MQTT broker mode the MQTT web config is not needed
+#  define WIFIMNG_HIDE_MQTT_CONFIG true
+#endif
+
+#define GITHUB_OTA_SERVER_CERT_HASH "d4d211b4553af9fac371f24c2268d59d2b0fec6b9aa0fdbbde068f078d7daf86" // SHA256 fingerprint of the certificate used by the OTA server
+
+#if AWS_IOT
+// Enable the use of ALPN for AWS IoT Core with the port 443
+#  define ALPN_PROTOCOLS \
+    { "x-amzn-mqtt-ca", NULL }
+#endif
 
 //#  define MQTT_HTTPS_FW_UPDATE //uncomment to enable updating via MQTT message.
 
-#  ifdef MQTT_HTTPS_FW_UPDATE
+#ifdef MQTT_HTTPS_FW_UPDATE
 // If used, this should be set to the root CA certificate of the server hosting the firmware.
-// The certificate must be in PEM ascii format.
-// The default certificate is for github.
-const char* OTAserver_cert PROGMEM = R"EOF("
------BEGIN CERTIFICATE-----
-MIIDrzCCApegAwIBAgIQCDvgVpBCRrGhdWrJWZHHSjANBgkqhkiG9w0BAQUFADBh
-MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
-d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBD
-QTAeFw0wNjExMTAwMDAwMDBaFw0zMTExMTAwMDAwMDBaMGExCzAJBgNVBAYTAlVT
-MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5j
-b20xIDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IENBMIIBIjANBgkqhkiG
-9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4jvhEXLeqKTTo1eqUKKPC3eQyaKl7hLOllsB
-CSDMAZOnTjC3U/dDxGkAV53ijSLdhwZAAIEJzs4bg7/fzTtxRuLWZscFs3YnFo97
-nh6Vfe63SKMI2tavegw5BmV/Sl0fvBf4q77uKNd0f3p4mVmFaG5cIzJLv07A6Fpt
-43C/dxC//AH2hdmoRBBYMql1GNXRor5H4idq9Joz+EkIYIvUX7Q6hL+hqkpMfT7P
-T19sdl6gSzeRntwi5m3OFBqOasv+zbMUZBfHWymeMr/y7vrTC0LUq7dBMtoM1O/4
-gdW7jVg/tRvoSSiicNoxBN33shbyTApOB6jtSj1etX+jkMOvJwIDAQABo2MwYTAO
-BgNVHQ8BAf8EBAMCAYYwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUA95QNVbR
-TLtm8KPiGxvDl7I90VUwHwYDVR0jBBgwFoAUA95QNVbRTLtm8KPiGxvDl7I90VUw
-DQYJKoZIhvcNAQEFBQADggEBAMucN6pIExIK+t1EnE9SsPTfrgT1eXkIoyQY/Esr
-hMAtudXH/vTBH1jLuG2cenTnmCmrEbXjcKChzUyImZOMkXDiqw8cvpOp/2PV5Adg
-06O/nVsJ8dWO41P0jmP6P6fbtGbfYmbW0W5BjfIttep3Sp+dWOIrWcBAI+0tKIJF
-PnlUkiaY4IBIqDfv8NZ5YBberOgOzW6sRBc4L0na4UU+Krk2U886UAb3LujEV0ls
-YSEY1QSteDwsOoBrp+uvFRTp2InBuThs4pFsiv9kuXclVzDAGySj4dzp30d8tbQk
-CAUw7C29C79Fv1C5qfPrmAESrciIxpg0X40KPMbp1ZWVbd4=
------END CERTIFICATE-----
-")EOF";
+#  ifdef PRIVATE_CERTS
+#    include "certs/private_ota_cert.h"
+#  else
+#    include "certs/default_ota_cert.h"
+#  endif
 
-#    ifndef MQTT_HTTPS_FW_UPDATE_USE_PASSWORD
-#      define MQTT_HTTPS_FW_UPDATE_USE_PASSWORD 1 // Set this to 0 if not using TLS connection to MQTT broker to prevent clear text passwords being sent.
-#    endif
+#  ifndef MQTT_HTTPS_FW_UPDATE_USE_PASSWORD
+#    define MQTT_HTTPS_FW_UPDATE_USE_PASSWORD 1 // Set this to 0 if not using TLS connection to MQTT broker to prevent clear text passwords being sent.
+#  endif
+#  ifndef OTA_JSON_URL // may be overridden by a build flag to use another OTA server
 #    if DEVELOPMENTOTA
-#      define OTA_JSON_URL "https://github.com/1technophile/OpenMQTTGateway/raw/gh-pages/dev/firmware_build/latest_version_dev.json" //OTA url used to discover new versions of the firmware from development nightly builds
+#      define OTA_JSON_URL "https://ota.openmqttgateway.com/binaries/dev/latest_version_dev.json" //OTA url used to discover new versions of the firmware from development nightly builds
 #    else
-#      define OTA_JSON_URL "https://github.com/1technophile/OpenMQTTGateway/raw/gh-pages/firmware_build/latest_version.json" //OTA url used to discover new versions of the firmware
+#      define OTA_JSON_URL "https://ota.openmqttgateway.com/binaries/latest_version.json" //OTA url used to discover new versions of the firmware
 #    endif
-#    define ENTITY_PICTURE   "https://github.com/1technophile/OpenMQTTGateway/raw/development/docs/img/Openmqttgateway_logo_mini_margins.png"
-#    define RELEASE_LINK_DEV "https://github.com/1technophile/OpenMQTTGateway/raw/gh-pages/dev/firmware_build/"
-#    define RELEASE_LINK     "https://github.com/1technophile/OpenMQTTGateway/releases/download/"
 #  endif
+#  define ENTITY_PICTURE   "https://github.com/1technophile/OpenMQTTGateway/raw/development/docs/img/Openmqttgateway_logo_mini_margins.png"
+#  define RELEASE_LINK_DEV "https://ota.openmqttgateway.com/binaries/dev/"
+#  define RELEASE_LINK     "https://ota.openmqttgateway.com/binaries/"
+#else
+static const char* OTAserver_cert = "";
+#endif
 
-#  ifndef MQTT_SECURE_SELF_SIGNED
-#    define MQTT_SECURE_SELF_SIGNED 0
-#  endif
+#ifndef MQTT_SECURE_SIGNED_CLIENT
+#  define MQTT_SECURE_SIGNED_CLIENT 0 // If using a signed certificate for the broker and using client certificate/key set this to true or 1
+#endif
 
-#  ifndef MQTT_SECURE_SELF_SIGNED_CLIENT
-#    define MQTT_SECURE_SELF_SIGNED_CLIENT 1 // If using a self signed certificate for the broker and not using client certificates set this to false or 0
-#  endif
+#ifdef PRIVATE_CERTS
+#  include "certs/private_client_cert.h"
+#  include "certs/private_client_key.h"
+#  include "certs/private_server_cert.h"
+#else
+#  include "certs/default_client_cert.h"
+#  include "certs/default_client_key.h"
+#  include "certs/default_server_cert.h"
+#endif
 
-#  ifndef MQTT_SECURE_SELF_SIGNED_INDEX_DEFAULT
-#    define MQTT_SECURE_SELF_SIGNED_INDEX_DEFAULT 0
-#  endif
+#include <string>
 
-#  if MQTT_SECURE_SELF_SIGNED
-const char* ss_server_cert PROGMEM = R"EOF("
------BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----
-")EOF";
+#ifndef CNT_DEFAULT_INDEX
+#  define CNT_DEFAULT_INDEX 0 // Default set of connection parameters
+#endif
 
-const char* ss_client_cert PROGMEM = R"EOF("
------BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----
-")EOF";
-
-const char* ss_client_key PROGMEM = R"EOF("
------BEGIN RSA PRIVATE KEY-----
-...
------END RSA PRIVATE KEY-----
-")EOF";
-
-struct ss_certs {
-  const char* server_cert;
-  const char* client_cert;
-  const char* client_key;
+#if !MQTT_BROKER_MODE
+struct ss_cnt_parameters {
+  std::string server_cert;
+  std::string client_cert;
+  std::string client_key;
+  std::string ota_server_cert;
+  char mqtt_server[parameters_size];
+  char mqtt_port[6];
+  char mqtt_user[parameters_size];
+  char mqtt_pass[parameters_size];
+  bool isConnectionSecure;
+  bool isCertValidate;
+  bool validConnection;
 };
 
-struct ss_certs certs_array[2] = {
-    {ss_server_cert, ss_client_cert, ss_client_key},
-    {ss_server_cert, ss_client_cert, ss_client_key}};
+#  define CNT_PARAMS_ARR                                                                                                                                                     \
+    {                                                                                                                                                                        \
+      {ss_server_cert, ss_client_cert, ss_client_key, OTAserver_cert, MQTT_SERVER, MQTT_PORT, MQTT_USER, MQTT_PASS, MQTT_SECURE_DEFAULT, MQTT_CERT_VALIDATE_DEFAULT, false}, \
+          {"", "", "", "", MQTT_SERVER, MQTT_PORT, MQTT_USER, MQTT_PASS, MQTT_SECURE_DEFAULT, MQTT_CERT_VALIDATE_DEFAULT, false},                                            \
+      { "", "", "", "", MQTT_SERVER, MQTT_PORT, MQTT_USER, MQTT_PASS, MQTT_SECURE_DEFAULT, MQTT_CERT_VALIDATE_DEFAULT, false }                                               \
+    }
+#  define cnt_parameters_array_size 3
 
-static_assert(MQTT_SECURE_SELF_SIGNED_INDEX_DEFAULT < (sizeof(certs_array) / sizeof(ss_certs)),
-              "Invalid MQTT self signed default index");
+extern ss_cnt_parameters cnt_parameters_array[];
+#endif
+
+#define MIN_CERT_LENGTH 200 // Minimum length of a certificate to be considered valid
+
+/**
+ * Ext wake for Deep-sleep for the ESP32.
+ * Set the wake pin state.
+ */
+#ifdef ESP32_EXT0_WAKE_PIN
+#  ifndef ESP32_EXT0_WAKE_PIN_STATE
+#    define ESP32_EXT0_WAKE_PIN_STATE 1
 #  endif
 #endif
 
-/*------------------DEEP SLEEP parameters ------------------*/
-//DEFAULT_LOW_POWER_MODE -1 to normal mode, low power mode can't be used on this build
-//DEFAULT_LOW_POWER_MODE 0 to normal mode (no power consumption optimisations)
-//DEFAULT_LOW_POWER_MODE 1 to activate deep sleep
-//DEFAULT_LOW_POWER_MODE 2 to activate deep sleep (LCD is turned OFF)
-#ifdef ESP32
-#  ifndef DEFAULT_LOW_POWER_MODE
-#    define DEFAULT_LOW_POWER_MODE -1
+#ifdef ESP32_EXT1_WAKE_PIN
+#  ifndef ESP32_EXT1_WAKE_PIN_STATE
+#    define ESP32_EXT1_WAKE_PIN_STATE 1
 #  endif
-int lowpowermode = DEFAULT_LOW_POWER_MODE;
+#endif
+
+#ifndef DEEP_SLEEP_IN_US
+#  define DEEP_SLEEP_IN_US 60000000 // 1 minute
+#endif
+
+/*------------------DEEP SLEEP parameters ------------------*/
+//DEFAULT_LOW_POWER_MODE DEACTIVATED low power mode can't be used on this build to prevent bricking devices that does not support low power mode
+//DEFAULT_LOW_POWER_MODE ALWAYS_ON normal mode (no power consumption optimisations)
+//DEFAULT_LOW_POWER_MODE INTERVAL to activate deep sleep with intervals and action wake up
+//DEFAULT_LOW_POWER_MODE ACTION to activate deep sleep with action wake up
+#ifndef DEFAULT_LOW_POWER_MODE
+#  define DEFAULT_LOW_POWER_MODE DEACTIVATED
 #endif
 
 /*-------------DEFINE THE MODULES YOU WANT BELOW----------------*/
@@ -320,16 +356,20 @@ int lowpowermode = DEFAULT_LOW_POWER_MODE;
 //#define ZgatewaySRFB   "SRFB"     //                          Sonoff RF Bridge
 //#define Zgateway2G     "2G"       //ESP8266, Arduino, ESP32
 //#define ZgatewayRFM69  "RFM69"    //ESP8266, Arduino, ESP32
+//#define ZgatewayCONNEX "CONNEX"   //                  ESP32  Dimplex Connex heaters (nRF24L01)
 //#define ZactuatorONOFF "ONOFF"    //ESP8266, Arduino, ESP32,  Sonoff RF Bridge
 //#define ZsensorINA226  "INA226"   //ESP8266, Arduino, ESP32
 //#define ZsensorHCSR04  "HCSR04"   //ESP8266, Arduino, ESP32
 //#define ZsensorHCSR501 "HCSR501"  //ESP8266, Arduino, ESP32,  Sonoff RF Bridge
 //#define ZsensorADC     "ADC"      //ESP8266, Arduino, ESP32
 //#define ZsensorBH1750  "BH1750"   //ESP8266, Arduino, ESP32
+//#define ZsensorMQ2 "MQ2"  //ESP8266, Arduino, ESP32
 //#define ZsensorTEMT6000 "TEMT6000"  //ESP8266
 //#define ZsensorTSL2561 "TSL2561"  //ESP8266, Arduino, ESP32
 //#define ZsensorBME280  "BME280"   //ESP8266, Arduino, ESP32
 //#define ZsensorHTU21   "HTU21"    //ESP8266, Arduino, ESP32
+//#define ZsensorSHT3x   "SHT3x"    //ESP8266, ESP32
+//#define ZsensorWifiTest "WifiTest" //ESP32 dual-band Wi-Fi connectivity and ping tests
 //#define ZsensorLM75   "LM75"    //ESP8266, Arduino, ESP32
 //#define ZsensorDHT     "DHT"      //ESP8266, Arduino, ESP32,  Sonoff RF Bridge
 //#define ZsensorDS1820  "DS1820"   //ESP8266, Arduino, ESP32
@@ -345,12 +385,9 @@ int lowpowermode = DEFAULT_LOW_POWER_MODE;
 //#define ZactuatorPWM   "PWM"      //ESP8266, ESP32
 //#define ZsensorSHTC3 "SHTC3" //ESP8266, Arduino, ESP32,  Sonoff RF Bridge
 //#define ZactuatorSomfy "Somfy"    //ESP8266, Arduino, ESP32
-//#define ZgatewayRS232   "RS232"  //ESP8266, Arduino, ESP32
+//#define ZgatewaySERIAL   "SERIAL"  //ESP8266, Arduino, ESP32
 
 /*-------------DEFINE YOUR MQTT ADVANCED PARAMETERS BELOW----------------*/
-#ifndef version_Topic
-#  define version_Topic "/version"
-#endif
 #ifndef will_Topic
 #  define will_Topic "/LWT"
 #endif
@@ -398,8 +435,8 @@ int lowpowermode = DEFAULT_LOW_POWER_MODE;
 #ifndef ota_hostname
 #  define ota_hostname Gateway_Name
 #endif
-#ifndef ota_password
-#  define ota_password "OTAPASSWORD"
+#ifndef gw_password
+#  define gw_password ""
 #endif
 #ifndef ota_port
 #  define ota_port 8266
@@ -412,148 +449,102 @@ int lowpowermode = DEFAULT_LOW_POWER_MODE;
 #  define ota_timeout_millis 30000
 #endif
 
-/*-------------ERRORS, INFOS, SEND RECEIVE Display through LED----------------*/
-#ifndef RGB_INDICATORS // Management of Errors, reception/emission and informations indicators with basic LED
-/*-------------DEFINE PINs FOR STATUS LEDs----------------*/
-#  ifndef LED_SEND_RECEIVE
-#    ifdef ESP8266
-#      define LED_SEND_RECEIVE 40
-#    elif ESP32
-#      define LED_SEND_RECEIVE 40
-#    elif __AVR_ATmega2560__ //arduino mega
-#      define LED_SEND_RECEIVE 40
-#    else //arduino uno/nano
-#      define LED_SEND_RECEIVE 40
-#    endif
-#  endif
-#  ifndef LED_SEND_RECEIVE_ON
-#    define LED_SEND_RECEIVE_ON HIGH
-#  endif
-#  ifndef LED_ERROR
-#    ifdef ESP8266
-#      define LED_ERROR 42
-#    elif ESP32
-#      define LED_ERROR 42
-#    elif __AVR_ATmega2560__ //arduino mega
-#      define LED_ERROR 42
-#    else //arduino uno/nano
-#      define LED_ERROR 42
-#    endif
-#  endif
-#  ifndef LED_ERROR_ON
-#    define LED_ERROR_ON HIGH
-#  endif
-#  ifndef LED_INFO
-#    ifdef ESP8266
-#      define LED_INFO 44
-#    elif ESP32
-#      define LED_INFO 44
-#    elif __AVR_ATmega2560__ //arduino mega
-#      define LED_INFO 44
-#    else //arduino uno/nano
-#      define LED_INFO 44
-#    endif
-#  endif
-#  ifndef LED_INFO_ON
-#    define LED_INFO_ON HIGH
-#  endif
-#  define SetupIndicators()            \
-    pinMode(LED_SEND_RECEIVE, OUTPUT); \
-    pinMode(LED_INFO, OUTPUT);         \
-    pinMode(LED_ERROR, OUTPUT);        \
-    SendReceiveIndicatorOFF();         \
-    InfoIndicatorOFF();                \
-    ErrorIndicatorOFF();
+// LED index depending on state, each state can have a different LED index or be grouped if there is a limited number of LEDs
+#ifndef LED_ERROR
+#  define LED_ERROR 0
+#endif
+#ifndef LED_PROCESSING
+#  define LED_PROCESSING 0
+#endif
+#ifndef LED_BROKER
+#  define LED_BROKER 0
+#endif
+#ifndef LED_NETWORK
+#  define LED_NETWORK 0
+#endif
 
-#  define ErrorIndicatorON()        digitalWrite(LED_ERROR, LED_ERROR_ON)
-#  define ErrorIndicatorOFF()       digitalWrite(LED_ERROR, !LED_ERROR_ON)
-#  define SendReceiveIndicatorON()  digitalWrite(LED_SEND_RECEIVE, LED_SEND_RECEIVE_ON)
-#  define SendReceiveIndicatorOFF() digitalWrite(LED_SEND_RECEIVE, !LED_SEND_RECEIVE_ON)
-#  define InfoIndicatorON()         digitalWrite(LED_INFO, LED_INFO_ON)
-#  define InfoIndicatorOFF()        digitalWrite(LED_INFO, !LED_INFO_ON)
-#  define CriticalIndicatorON()     // Not used
-#  define CriticalIndicatorON()     // Not used
-#  define PowerIndicatorON()        // Not used
-#  define PowerIndicatorOFF()       // Not used
-#else // Management of Errors, reception/emission and informations indicators with RGB LED
-#  if !defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32C3) //I2S not available yet with Fastled on S3 and C3
-#    define FASTLED_ESP32_I2S // To avoid ESP32 instabilities https://github.com/FastLED/FastLED/issues/1438
-#  endif
-#  include <FastLED.h>
-CRGB leds[FASTLED_IND_NUM_LEDS];
-#  ifdef FASTLED_IND_DATA_GPIO2 // Only used for Critical Indicator
-CRGB leds2[FASTLED_IND_NUM_LEDS];
-#  endif
-#  ifndef RGB_LED_POWER
-#    define RGB_LED_POWER -1 // If the RGB Led is linked to GPIO pin for power define it here
-#  endif
-#  ifndef FASTLED_BRIGHTNESS
-#    define FASTLED_BRIGHTNESS 20 // Set Default RGB brightness to approx 10% (0-255 scale)
-#  endif
-// Allow to set LED used (for example thingpulse gateway has 4 we use them independently)
-#  ifndef FASTLED_INFO_LED
-#    define FASTLED_INFO_LED 0 // First Led
-#  endif
-#  ifndef FASTLED_SEND_RECEIVCE_LED
-#    define FASTLED_SEND_RECEIVCE_LED 0 // First Led
-#  endif
-#  ifndef FASTLED_ERROR_LED
-#    define FASTLED_ERROR_LED 0 // First Led
-#  endif
-#  ifndef FASTLED_CRITICAL_LED
-#    define FASTLED_CRITICAL_LED 0 // First Led
-#  endif
+// LED Strip index
+#ifndef STRIP_ERROR
+#  define STRIP_ERROR 0
+#endif
+#ifndef STRIP_PROCESSING
+#  define STRIP_PROCESSING 0
+#endif
+#ifndef STRIP_BROKER
+#  define STRIP_BROKER 0
+#endif
+#ifndef STRIP_NETWORK
+#  define STRIP_NETWORK 0
+#endif
+#ifndef STRIP_POWER
+#  define STRIP_POWER 0
+#endif
 
-#  ifndef FASTLED_IND_DATA_GPIO2
-#    define SetupIndicators()                                                               \
-      pinMode(RGB_LED_POWER, OUTPUT);                                                       \
-      digitalWrite(RGB_LED_POWER, HIGH);                                                    \
-      FastLED.addLeds<FASTLED_IND_TYPE, FASTLED_IND_DATA_GPIO>(leds, FASTLED_IND_NUM_LEDS); \
-      FastLED.setBrightness(FASTLED_BRIGHTNESS)
-#  else
-#    define SetupIndicators()                                                                 \
-      pinMode(RGB_LED_POWER, OUTPUT);                                                         \
-      digitalWrite(RGB_LED_POWER, HIGH);                                                      \
-      FastLED.addLeds<FASTLED_IND_TYPE, FASTLED_IND_DATA_GPIO>(leds, FASTLED_IND_NUM_LEDS);   \
-      FastLED.addLeds<FASTLED_IND_TYPE, FASTLED_IND_DATA_GPIO2>(leds2, FASTLED_IND_NUM_LEDS); \
-      FastLED.setBrightness(FASTLED_BRIGHTNESS)
+// Single standard LED pin
+#ifndef LED_PIN
+#  ifdef LED_BUILTIN
+#    define LED_PIN LED_BUILTIN
 #  endif
-#  define ErrorIndicatorON()                \
-    leds[FASTLED_ERROR_LED] = CRGB::Orange; \
-    FastLED.show()
-#  define ErrorIndicatorOFF()              \
-    leds[FASTLED_ERROR_LED] = CRGB::Black; \
-    FastLED.show()
-#  define SendReceiveIndicatorON()                \
-    leds[FASTLED_SEND_RECEIVCE_LED] = CRGB::Blue; \
-    FastLED.show()
-#  define SendReceiveIndicatorOFF()                \
-    leds[FASTLED_SEND_RECEIVCE_LED] = CRGB::Black; \
-    FastLED.show()
-#  define InfoIndicatorON()               \
-    leds[FASTLED_INFO_LED] = CRGB::Green; \
-    FastLED.show()
-#  define InfoIndicatorOFF()              \
-    leds[FASTLED_INFO_LED] = CRGB::Black; \
-    FastLED.show()
-#  ifdef FASTLED_IND_DATA_GPIO2 // Used for relay power indicator
-// For the critical ON indicator there is no method to turn it off, the only way is to unplug the device
-// This enable to have persistence of the indicator to inform the user
-#    define CriticalIndicatorON()          \
-      leds2[FASTLED_INFO_LED] = CRGB::Red; \
-      FastLED.show()
-#    define PowerIndicatorON()               \
-      leds2[FASTLED_INFO_LED] = CRGB::Green; \
-      FastLED.show()
-#    define PowerIndicatorOFF()              \
-      leds2[FASTLED_INFO_LED] = CRGB::Black; \
-      FastLED.show()
+#endif
+#ifndef LED_PIN_ON
+#  define LED_PIN_ON HIGH
+#endif
+#ifndef LED_ACTUATOR_ONOFF
+#  ifdef LED_BUILTIN
+#    define LED_ACTUATOR_ONOFF LED_BUILTIN
 #  endif
+#endif
+
+#ifndef DEFAULT_ADJ_BRIGHTNESS
+#  define DEFAULT_ADJ_BRIGHTNESS 255 // Set Default RGB adjustable brightness
+#endif
+
+#ifndef LED_POWER_COLOR
+#  define LED_POWER_COLOR 0x00FF00 // Green
+#endif
+#ifndef LED_PROCESSING_COLOR
+#  define LED_PROCESSING_COLOR 0x0000FF // Blue
+#endif
+#ifndef LED_WAITING_ONBOARD_COLOR
+#  define LED_WAITING_ONBOARD_COLOR 0xFFA500 // Orange
+#endif
+#ifndef LED_ONBOARD_COLOR
+#  define LED_ONBOARD_COLOR 0xFFFF00 // Yellow
+#endif
+#ifndef LED_NETWORK_OK_COLOR
+#  define LED_NETWORK_OK_COLOR 0x00FF00 // Green
+#endif
+#ifndef LED_NETWORK_ERROR_COLOR
+#  define LED_NETWORK_ERROR_COLOR 0xFFA500 // Orange
+#endif
+#ifndef LED_BROKER_OK_COLOR
+#  define LED_BROKER_OK_COLOR 0x00FF00 // Green
+#endif
+#ifndef LED_BROKER_ERROR_COLOR
+#  define LED_BROKER_ERROR_COLOR 0xFFA500 // Orange
+#endif
+#ifndef LED_OFFLINE_COLOR
+#  define LED_OFFLINE_COLOR 0x0000FF // Blue
+#endif
+#ifndef LED_OTA_LOCAL_COLOR
+#  define LED_OTA_LOCAL_COLOR 0xFF00FF // Magenta
+#endif
+#ifndef LED_OTA_REMOTE_COLOR
+#  define LED_OTA_REMOTE_COLOR 0x8000FF // Purple
+#endif
+#ifndef LED_ERROR_COLOR
+#  define LED_ERROR_COLOR 0xFF0000 // Red
+#endif
+#ifndef LED_ACTUATOR_ONOFF_COLOR
+#  define LED_ACTUATOR_ONOFF_COLOR 0x00FF00 // Green
+#endif
+#ifndef LED_COLOR_BLACK
+#  define LED_COLOR_BLACK 0x000000
 #endif
 
 #ifdef ESP8266
 //#  define TRIGGER_GPIO 14 // pin D5 as full reset button (long press >10s)
-#elif ESP32
+#elif defined(ESP32)
 //#  define TRIGGER_GPIO 0 // boot button as full reset button (long press >10s)
 //#  define NO_INT_TEMP_READING true //Define if we don't want internal temperature reading for the ESP32
 #endif
@@ -571,11 +562,25 @@ CRGB leds2[FASTLED_IND_NUM_LEDS];
 #    define SERIAL_BAUD 115200
 #  endif
 #endif
+// Native USB CDC (HWCDC) only: TX ring size and write timeout of the serial log.
+// A 0 timeout drops log output instead of blocking when the host does not read the port.
+#ifndef SERIAL_TX_BUFFER_SIZE
+#  define SERIAL_TX_BUFFER_SIZE 1024
+#endif
+#ifndef SERIAL_TX_TIMEOUT_MS
+#  define SERIAL_TX_TIMEOUT_MS 0
+#endif
 /*--------------MQTT general topics-----------------*/
 // global MQTT subject listened by the gateway to execute commands (send RF, IR or others)
-#define subjectMQTTtoX     "/commands/#"
-#define subjectMultiGTWKey "toMQTT"
-#define subjectGTWSendKey  "MQTTto"
+#ifndef subjectMQTTtoX
+#  define subjectMQTTtoX "/commands/#"
+#endif
+#ifndef subjectMultiGTWKey
+#  define subjectMultiGTWKey "toMQTT"
+#endif
+#ifndef subjectGTWSendKey
+#  define subjectGTWSendKey "MQTTto"
+#endif
 
 // key used for launching commands to the gateway
 #define restartCmd "restart"
@@ -586,24 +591,6 @@ CRGB leds2[FASTLED_IND_NUM_LEDS];
 #  define valueAsATopic false // define true to integrate msg value into the subject when receiving
 #endif
 
-#if defined(ESP32)
-#  define JSON_MSG_BUFFER    768
-#  define SIGNAL_SIZE_UL_ULL uint64_t
-#  define STRTO_UL_ULL       strtoull
-#elif defined(ESP8266)
-#  define JSON_MSG_BUFFER    512 // Json message max buffer size, don't put 768 or higher it is causing unexpected behaviour on ESP8266
-#  define SIGNAL_SIZE_UL_ULL uint64_t
-#  define STRTO_UL_ULL       strtoull
-#elif defined(__AVR_ATmega2560__) || defined(__AVR_ATmega1280__)
-#  define JSON_MSG_BUFFER    512 // Json message max buffer size, don't put 1024 or higher
-#  define SIGNAL_SIZE_UL_ULL uint64_t
-#  define STRTO_UL_ULL       strtoul
-#else // boards with smaller memory
-#  define JSON_MSG_BUFFER    64 // Json message max buffer size, don't put 1024 or higher
-#  define SIGNAL_SIZE_UL_ULL uint32_t
-#  define STRTO_UL_ULL       strtoul
-#endif
-
 #if defined(ZgatewayRF) || defined(ZgatewayIR) || defined(ZgatewaySRFB) || defined(ZgatewayWeatherStation) || defined(ZgatewayRTL_433)
 // variable to avoid duplicates
 #  ifndef time_avoid_duplicate
@@ -611,37 +598,136 @@ CRGB leds2[FASTLED_IND_NUM_LEDS];
 #  endif
 #endif
 
-#define TimeBetweenReadingSYS        120 // time between (s) system readings (like memory)
+#ifndef TimeBetweenReadingSYS
+#  define TimeBetweenReadingSYS 120 // time between (s) system readings (like memory)
+#endif
 #define TimeBetweenCheckingSYS       3600 // time between (s) system checkings (like updates)
 #define TimeLedON                    1 // time LED are ON
 #define InitialMQTTConnectionTimeout 10 // time estimated (s) before the board is connected to MQTT
-#define subjectSYStoMQTT             "/SYStoMQTT"
-#define subjectMQTTtoSYSset          "/commands/MQTTtoSYS/config"
-#define subjectMQTTtoSYSupdate       "/commands/MQTTtoSYS/firmware_update"
-#define TimeToResetAtStart           5000 // Time we allow the user at start for the reset command by button press
+#ifndef subjectSYStoMQTT
+#  define subjectSYStoMQTT "/SYStoMQTT" // system parameters
+#endif
+#ifndef subjectLOGtoMQTT
+#  define subjectLOGtoMQTT "/LOGtoMQTT" // log informations
+#endif
+#ifndef subjectRLStoMQTT
+#  define subjectRLStoMQTT "/RLStoMQTT" // latest release information
+#endif
+#ifndef subjectMQTTtoSYSset
+#  define subjectMQTTtoSYSset "/commands/MQTTtoSYS/config"
+#endif
+#ifndef subjectMQTTtoSYSupdate
+#  define subjectMQTTtoSYSupdate "/commands/MQTTtoSYS/firmware_update"
+#endif
+#define TimeToResetAtStart 5000 // Time we allow the user at start for the reset command by button press
+
+#include <ArduinoLog.h>
+
 /*-------------------DEFINE LOG LEVEL----------------------*/
 #ifndef LOG_LEVEL
 #  define LOG_LEVEL LOG_LEVEL_NOTICE
 #endif
 
-/*-------------------ESP32 Wifi band and tx power ---------------------*/
-//Certain sensors are sensitive to ESP32 Wifi which can cause interference with their normal operation
+/*-------------------SIMPLIFIED LOGGING MACROS----------------------*/
+// ArduinoLog levels: SILENT=0, FATAL=1, ERROR=2, WARNING=3, NOTICE=4, TRACE=5, VERBOSE=6
+#if LOG_LEVEL >= LOG_LEVEL_VERBOSE
+#  define THEENGS_LOG_VERBOSE(...) Log.verbose(__VA_ARGS__)
+#else
+#  define THEENGS_LOG_VERBOSE(...) ((void)0)
+#endif
+#if LOG_LEVEL >= LOG_LEVEL_TRACE
+#  define THEENGS_LOG_TRACE(...) Log.trace(__VA_ARGS__)
+#else
+#  define THEENGS_LOG_TRACE(...) ((void)0)
+#endif
+#if LOG_LEVEL >= LOG_LEVEL_NOTICE
+#  define THEENGS_LOG_NOTICE(...) Log.notice(__VA_ARGS__)
+#else
+#  define THEENGS_LOG_NOTICE(...) ((void)0)
+#endif
+#if LOG_LEVEL >= LOG_LEVEL_WARNING
+#  define THEENGS_LOG_WARNING(...) Log.warning(__VA_ARGS__)
+#else
+#  define THEENGS_LOG_WARNING(...) ((void)0)
+#endif
+#if LOG_LEVEL >= LOG_LEVEL_ERROR
+#  define THEENGS_LOG_ERROR(...) Log.error(__VA_ARGS__)
+#else
+#  define THEENGS_LOG_ERROR(...) ((void)0)
+#endif
+#if LOG_LEVEL >= LOG_LEVEL_FATAL
+#  define LOG_FATAL(...) Log.fatal(__VA_ARGS__)
+#else
+#  define LOG_FATAL(...) ((void)0)
+#endif
+
+/*-------------------ESP Wifi band and tx power ---------------------*/
+//Certain sensors are sensitive to Wifi which can cause interference with their normal operation
 //For example it can cause false triggers on a PIR HC-SR501
 //It is reccomended to change Wifi BAND to G and reduce tx power level to 11dBm
-//Since the WiFi protocol is persisted in the flash of the ESP32 you have to run at least once with `WiFiGMode` defined false to get Band N back.
-#ifdef ESP32
-#  ifndef WifiGMode
+//Since the WiFi protocol is persisted in the flash of the ESP you have to run at least once with `WiFiGMode` defined false to get Band N back.
+#ifndef WifiGMode
 //#    define WifiGMode                 true
-#  endif
-#  ifndef WifiPower
-//#    define WifiPower                 WIFI_POWER_11dBm
-#  endif
 #endif
+#ifndef WifiPower
+//#    define WifiPower                 WIFI_POWER_11dBm //When using an ESP32
+//#    define WifiPower                 11 //When using an ESP8266
+#endif
+
+/*-----------PLACEHOLDERS FOR WebUI DISPLAY--------------*/
+#define pubWebUI(...) // display the published message onto the WebUI display
 
 /*-----------PLACEHOLDERS FOR OLED/LCD DISPLAY--------------*/
 // The real definitions are in config_M5.h / config_SSD1306.h
-#define pubOled(...)        // display the published message onto the OLED display
 #define displayPrint(...)   // only print if not in low power mode
 #define lpDisplayPrint(...) // print in low power mode
+
+/*--------------------Minimum freeHeap--------------------*/
+// Below this parameter we trigger a restart, this avoid stuck boards like seen in https://github.com/1technophile/OpenMQTTGateway/issues/1693
+#define MinimumMemory 40000
+
+/*----------------CONFIGURABLE PARAMETERS-----------------*/
+#ifndef DEFAULT_DISCOVERY
+#  define DEFAULT_DISCOVERY true
+#endif
+
+#ifndef DEFAULT_MQTT
+#  define DEFAULT_MQTT true
+#endif
+#ifndef DEFAULT_SERIAL
+#  define DEFAULT_SERIAL false
+#endif
+#ifndef DEFAULT_BLUFI
+#  define DEFAULT_BLUFI true
+#endif
+#ifndef DEFAULT_OFFLINE
+#  define DEFAULT_OFFLINE false
+#endif
+
+#if defined(ZgatewayRF) || defined(ZgatewayIR) || defined(ZgatewaySRFB) || defined(ZgatewayWeatherStation) || defined(ZgatewayRTL_433)
+bool isAduplicateSignal(uint64_t);
+void storeSignalValue(uint64_t);
+#endif
+
+#ifdef ZgatewayBT
+#  ifndef BLEDecryptor
+#    define BLEDecryptor true //true if decrypt encrypted PVVX, BTHome v2 or Victron Energy broadcast data
+#    ifndef JSON_BLE_AES_CUSTOM_KEYS
+#      define JSON_BLE_AES_CUSTOM_KEYS 256 // 42 byte BLE Custom Key * 6 rounded up to 256.
+#    endif
+// Runtime default for ble_aes[]. Empty = no default; override at build time
+// with -DBLE_AES='"<32-hex-key>"' to ship a stock key.
+#    ifndef BLE_AES
+#      define BLE_AES ""
+#    endif
+#  endif
+#endif
+
+#define convertTemp_CtoF(c) ((c * 1.8) + 32)
+#define convertTemp_FtoC(f) ((f - 32) * 5 / 9)
+
+#ifndef QueueSize
+#  define QueueSize 18
+#endif
 
 #endif

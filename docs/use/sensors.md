@@ -1,3 +1,6 @@
+---
+description: "Read sensors connected to OpenMQTTGateway over MQTT: topics and payloads for BME280, DHT, DS18B20, HC-SR501, INA226 and more."
+---
 # Sensors
 Subscribe to all the messages with mosquitto or open your MQTT client software:
 
@@ -28,6 +31,17 @@ You will receive the AHT sensor readings every TimeBetweenReadingAHTx0 (set into
 
 If you don't want to resend values that haven't changed you can set AHTx0_always = false in config_AHTx0.h
 
+### SHT3x (SHT30, SHT31 and SHT35)
+You will receive the SHT3x sensor readings every TimeBetweenReadingSHT3x (set into config_SHT3x.h) (30s by default).
+
+`home/OpenMQTTGateway/CLIMAtoMQTT/sht3x {"tempc":21.3,"tempf":70.3,"hum":52.4}`
+
+No external library is needed. The sensor is expected at I2C address 0x44 (ADDR pin to GND or open); set SHT3x_I2C_ADDR to 0x45 if ADDR is tied to 3.3V. On ESP32 the pins default to SDA 21 / SCL 22 and can be changed with SHT3x_I2C_SDA / SHT3x_I2C_SCL.
+
+The I2C bus is shared: if another I2C module (for example AHTx0, which defaults to 16/0) starts the bus first, its pins are used and the SHT3x pin settings are ignored. When combining I2C sensors, connect them all to the same SDA/SCL pins.
+
+If you don't want to resend values that haven't changed you can set SHT3x_always = false in config_SHT3x.h
+
 ### DS18x20
 You will receive the DS18x20 sensor readings every DS1820_INTERVAL_SEC (set into config_DS1820.h) (60s by default).
 Each sensor will be published under the following topic using each sensors' address.
@@ -52,6 +66,25 @@ This notification pin can be inverted if driving directly or through a transisto
 `#define INVERT_LED_NOTIFY true`
 
 ### RN8209
-You will receive every TimeBetweenReadingRN8209 (set into config_RN8209.h) the RN8209 measurements (10s per default).
+You will receive every `TimeBetweenPublishingRN8209` (set into config_RN8209.h) the RN8209 measurements (every 60s per default), or if the difference between the previous current reading and the new reading is more than 0.1A, or if the difference between the previous voltage reading and the new reading is more than 2V.
+One reading is done every 0.5s.
 
-`home/OpenMQTTGateway/RN8209toMQTT {"volt":120.345,"current":7.9264,"power":954.6132}`
+`home/OpenMQTTGateway/RN8209toMQTT {"volt":120.34,"current":7.92,"power":954.61}`
+
+### Touch
+This sensor is only for ESP32, using the touch sensing peripheral. Up to 10 touch buttons can be defined, linked to 10 ESP32 pins that support touch sensing (GPIOs 0, 2, 4, 12, 13, 14, 15, 27, 32, 33) by defining TOUCH_GPIO, or TOUCH_GPIO_0 through TOUCH_GPIO_9. For example:
+
+`#define TOUCH_GPIO 4`
+
+The default is one sensor on GPIO 4.
+
+When a touch is detected, a message is sent indicating the number of the button ("id"), the fact that a touch button was pressed ("on" is 1) and the value measured by the esp32 ("value").
+
+`home/OpenMQTTGateway/touchToMQTT {"id":0,"on":1,"value":10}`
+
+When the button stops being touched (e.g., the finger is lifted off the button), a message is sent indicating that the button was released ("on" is 0), as well as the duration of the button press in milliseconds ("onDuration").
+
+`home/OpenMQTTGateway/touchToMQTT {"id":0,"on":0,"value":70,"onDuration":320}`
+
+### Dual-band Wi-Fi test
+The Seeed Studio XIAO ESP32-C5 Wi-Fi tester is documented in [Wi-Fi test](/use/wifitest).

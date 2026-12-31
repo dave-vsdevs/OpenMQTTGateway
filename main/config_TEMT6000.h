@@ -1,7 +1,7 @@
 /*  
-  OpenMQTTGateway Addon  - ESP8266 or Arduino program for home automation 
+  Theengs OpenMQTTGateway - We Unite Sensors in One Open-Source Interface
 
-   Act as a wifi or ethernet gateway between your 433mhz/infrared IR signal  and a MQTT broker 
+   Act as a gateway between your 433mhz, infrared IR, BLE, LoRa signal and one interface like an MQTT broker 
    Send and receiving command by MQTT
  
    This is the Light Meter Addon based on modules with a TEMT6000:
@@ -38,8 +38,8 @@
 #ifndef config_TEMT6000_h
 #define config_TEMT6000_h
 
-extern void setupTEMT6000();
-extern void TEMT6000toMQTT();
+extern void setupZsensorTEMT6000();
+extern void MeasureLightIntensityTEMT6000();
 
 #define temt6000_always            true // if false only send current value if it has changed
 #define TEMT6000LIGHTSENSORPIN     A0 //Ambient light sensor reading = ADC0
@@ -48,8 +48,5 @@ extern void TEMT6000toMQTT();
 /*----------------------------USER PARAMETERS-----------------------------*/
 /*-------------DEFINE YOUR MQTT PARAMETERS BELOW----------------*/
 #define subjectTEMT6000toMQTT "/LIGHTtoMQTT"
-
-//Time used to wait for an interval before resending measured values
-unsigned long timetemt6000 = 0;
 
 #endif
